@@ -1,86 +1,100 @@
 import { useState } from 'react';
+import { leerSesion, guardarSesion, borrarSesion } from './api';
 import Login from './components/Login';
+import Icono from './components/Icono';
+import { BadgeRol } from './components/Badges';
 import Inicio from './components/Inicio';
 import Solicitudes from './components/Solicitudes';
 import NuevaSolicitud from './components/NuevaSolicitud';
-import Icono from './components/Icono';
-import { leerSesion, guardarSesion, borrarSesion } from './api';
+import Detalle from './components/Detalle';
+import Reportes from './components/Reportes';
+import Usuarios from './components/Usuarios';
+import Categorias from './components/Categorias';
 import logo from './assets/logo-horizontal.png';
 
 const MENUS = {
   empleado: [
-    { id: 'inicio', texto: 'Inicio' },
-    { id: 'solicitudes', texto: 'Mis solicitudes' },
-    { id: 'nueva', texto: 'Nueva solicitud' },
+    ['inicio', 'Inicio', 'inicio', 'General'],
+    ['solicitudes', 'Mis solicitudes', 'lista', 'Solicitudes'],
+    ['nueva', 'Nueva solicitud', 'mas', 'Solicitudes'],
+  ],
+  tecnico: [
+    ['inicio', 'Inicio', 'inicio', 'General'],
+    ['solicitudes', 'Mis asignaciones', 'lista', 'Trabajo'],
+  ],
+  encargado: [
+    ['inicio', 'Inicio', 'inicio', 'General'],
+    ['solicitudes', 'Solicitudes', 'lista', 'Gestión'],
+    ['reportes', 'Reportes', 'grafica', 'Gestión'],
   ],
   administrador: [
-    { id: 'inicio', texto: 'Inicio' },
-    { id: 'solicitudes', texto: 'Todas las solicitudes' },
+    ['inicio', 'Inicio', 'inicio', 'General'],
+    ['solicitudes', 'Solicitudes', 'lista', 'Gestión'],
+    ['reportes', 'Reportes', 'grafica', 'Gestión'],
+    ['usuarios', 'Usuarios', 'usuarios', 'Administración'],
+    ['categorias', 'Categorías', 'etiqueta', 'Administración'],
   ],
 };
 
+const iniciales = (nombre) => nombre.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+
 export default function App() {
-  const [sesion, setSesion] = useState(leerSesion);
-  const [vista, setVista] = useState('inicio');
+  const [sesion, setSesion] = useState(leerSesion());
+  const [vista, setVista] = useState({ nombre: 'inicio' });
 
-  const entrar = (datos) => {
-    guardarSesion(datos);
-    setSesion(datos);
-    setVista('inicio');
-  };
+  if (!sesion) {
+    return <Login onEntrar={(s) => { guardarSesion(s); setSesion(s); setVista({ nombre: 'inicio' }); }} />;
+  }
 
-  const salir = () => {
-    borrarSesion();
-    setSesion(null);
-  };
+  const ir = (nombre, id = null) => setVista({ nombre, id });
+  const u = sesion.usuario;
+  const activo = vista.nombre === 'detalle' ? 'solicitudes' : vista.nombre;
 
-  if (!sesion) return <Login onLogin={entrar} />;
+  const pantalla = {
+    inicio: <Inicio usuario={u} ir={ir} />,
+    solicitudes: <Solicitudes usuario={u} ir={ir} />,
+    nueva: <NuevaSolicitud ir={ir} />,
+    detalle: <Detalle id={vista.id} usuario={u} ir={ir} />,
+    reportes: <Reportes />,
+    usuarios: <Usuarios yo={u} />,
+    categorias: <Categorias />,
+  }[vista.nombre];
 
-  const { usuario } = sesion;
-  const menu = MENUS[usuario.rol] || [];
-  const actual = menu.some((m) => m.id === vista) ? vista : 'inicio';
+  let grupoActual = '';
 
   return (
     <div className="app">
-      <aside className="barra">
-        <img className="barra-logo" src={logo} alt="SolveX" />
-
-        <nav className="menu" aria-label="Menú principal">
-          {menu.map((m) => (
-            <button
-              key={m.id}
-              className={`menu-item ${actual === m.id ? 'activo' : ''}`}
-              onClick={() => setVista(m.id)}
-              aria-current={actual === m.id ? 'page' : undefined}
-            >
-              <Icono nombre={m.id} />
-              {m.texto}
-            </button>
-          ))}
+      <aside className="lateral">
+        <img className="logo" src={logo} alt="SolveX" />
+        <nav className="menu">
+          {MENUS[u.rol].map(([clave, texto, icono, grupo]) => {
+            const titulo = grupo !== grupoActual ? grupo : null;
+            grupoActual = grupo;
+            return (
+              <div key={clave}>
+                {titulo && <div className="menu-grupo">{titulo}</div>}
+                <button className={activo === clave ? 'activo' : ''} onClick={() => ir(clave)}>
+                  <span className="ico"><Icono nombre={icono} tamano={19} /></span>
+                  {texto}
+                </button>
+              </div>
+            );
+          })}
         </nav>
-
-        <div className="barra-usuario">
-          <div className="usuario-datos">
-            <span className="avatar" aria-hidden="true">
-              {usuario.nombre.charAt(0).toUpperCase()}
-            </span>
-            <div className="usuario-texto">
-              <strong>{usuario.nombre}</strong>
-              <span>{usuario.rol === 'administrador' ? 'Administrador' : 'Empleado'}</span>
+        <div className="usuario-caja">
+          <div className="usuario-fila">
+            <div className="avatar">{iniciales(u.nombre)}</div>
+            <div className="usuario-datos">
+              <strong title={u.nombre}>{u.nombre}</strong>
+              <BadgeRol rol={u.rol} />
             </div>
           </div>
-          <button className="btn-salir" onClick={salir}>
-            <Icono nombre="salir" />
-            Cerrar sesión
+          <button className="salir" onClick={() => { borrarSesion(); setSesion(null); }}>
+            <Icono nombre="salir" tamano={18} /> Cerrar sesión
           </button>
         </div>
       </aside>
-
-      <main className="contenido">
-        {actual === 'inicio' && <Inicio usuario={usuario} irA={setVista} />}
-        {actual === 'solicitudes' && <Solicitudes usuario={usuario} />}
-        {actual === 'nueva' && <NuevaSolicitud onCreada={() => setVista('solicitudes')} />}
-      </main>
+      <main className="contenido">{pantalla}</main>
     </div>
   );
 }

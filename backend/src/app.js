@@ -7,24 +7,21 @@ if (!process.env.JWT_SECRET) {
   process.exit(1);
 }
 
-require('./config/db');
-
-const authRoutes = require('./routes/auth.routes');
-const solicitudesRoutes = require('./routes/solicitudes.routes');
-
+const { noEncontrada, manejador } = require('./middlewares/errores');
 const app = express();
 
-app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] }));
-app.use(express.json());
+app.use(cors({ origin: 'http://localhost:5173' }));
+app.use(express.json({ limit: '100kb' }));
 
-app.get('/', (req, res) => {
-  res.json({ mensaje: 'API de SolveX funcionando' });
-});
+app.get('/api/salud', (req, res) => res.json({ ok: true }));
+app.use('/api/auth', require('./routes/auth.routes'));
+app.use('/api/solicitudes', require('./routes/solicitudes.routes'));
+app.use('/api/categorias', require('./routes/categorias.routes'));
+app.use('/api/usuarios', require('./routes/usuarios.routes'));
+app.use('/api/reportes', require('./routes/reportes.routes'));
 
-app.use('/api/auth', authRoutes);
-app.use('/api/solicitudes', solicitudesRoutes);
+app.use(noEncontrada);
+app.use(manejador);
 
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo en el puerto ${PORT}`);
-});
+app.listen(PORT, () => console.log(`Servidor SolveX corriendo en el puerto ${PORT}`));

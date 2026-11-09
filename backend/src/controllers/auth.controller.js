@@ -1,24 +1,49 @@
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const Usuario = require('../models/usuario.model');
+const limite = require('../middlewares/limite');
+const { texto, email: emailValido } = require('../utils/validar');
+
+function coincide(password, guardado) {
+  if (guardado.startsWith('$2')) return bcrypt.compare(password, guardado);
+  const sha = crypto.createHash('sha256').update(password).digest('hex');
+  const a = Buffer.from(sha), b = Buffer.from(guardado);
+  return Promise.resolve(a.length === b.length && crypto.timingSafeEqual(a, b));
+}
+
+const firmar = (u) => jwt.sign({ id: u.id, nombre: u.nombre, rol: u.rol }, process.env.JWT_SECRET, { expiresIn: '8h' });
 
 exports.login = async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ mensaje: 'Escribe tu correo y tu contraseña.' });
+  const { email, password } = req.body || {};
+  if (!emailValido(email) || typeof password !== 'string' || !password) {
+    return res.status(400).json({ error: 'Correo y contraseña son obligatorios' });
   }
-  try {
-    const usuario = await Usuario.buscarPorCredenciales(email.trim(), password);
-    if (!usuario) {
-      return res.status(401).json({ mensaje: 'Correo o contraseña incorrectos.' });
-    }
-    const token = jwt.sign(
-      { id: usuario.id, nombre: usuario.nombre, rol: usuario.rol },
-      process.env.JWT_SECRET,
-      { expiresIn: '8h' }
-    );
-    res.json({ usuario, token });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ mensaje: 'Error del servidor. Intenta de nuevo.' });
+  const clave = `${req.ip}|${email.toLowerCase()}`;
+  if (limite.bloqueado(clave)) {
+    return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos e inténtalo de nuevo' });
   }
+  const u = await Usuario.buscarPorEmail(email);
+  if (!u || !u.activo || !(await coincide(password, u.password))) {
+    limite.fallo(clave);
+    return res.status(401).json({ error: 'Credenciales incorrectas' });
+  }
+  limite.exito(clave);
+  if (!u.password.startsWith('$2')) await Usuario.actualizarPassword(u.id, await bcrypt.hash(password, 10));
+  res.json({ token: firmar(u), usuario: { id: u.id, nombre: u.nombre, rol: u.rol } });
 };
+
+exports.registro = async (req, res) => {
+  const { nombre, email, password } = req.body || {};
+  if (!texto(nombre, 3, 100)) return res.status(400).json({ error: 'El nombre debe tener al menos 3 caracteres' });
+  if (!emailValido(email)) return res.status(400).json({ error: 'Correo no válido' });
+  if (!texto(password, 8, 72)) return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' });
+  if (await Usuario.buscarPorEmail(email.trim())) return res.status(409).json({ error: 'Ese correo ya está registrado' });
+  const id = await Usuario.crear({
+    nombre: nombre.trim(), email: email.trim(), password: await bcrypt.hash(password, 10), rol: 'empleado',
+  });
+  const u = { id, nombre: nombre.trim(), rol: 'empleado' };
+  res.status(201).json({ token: firmar(u), usuario: u });
+};
+
+exports.yo = (req, res) => res.json({ usuario: req.usuario });

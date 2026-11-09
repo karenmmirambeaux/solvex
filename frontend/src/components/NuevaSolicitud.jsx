@@ -1,86 +1,77 @@
-import { useState } from 'react';
-import { crearSolicitud } from '../api';
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../api';
+import Icono from './Icono';
+import VistaArchivo, { esImagen } from './VistaArchivo';
+import { PRIORIDADES } from './Badges';
 
-const CATEGORIAS = ['Tecnología', 'Recursos Humanos', 'Mantenimiento', 'Administración'];
-const PRIORIDADES = ['Baja', 'Media', 'Alta'];
+const MAX = 5 * 1024 * 1024;
+const PERMITIDOS = /\.(png|jpe?g|pdf|txt|docx?|xlsx?)$/i;
 
-export default function NuevaSolicitud({ onCreada }) {
-  const [form, setForm] = useState({
-    titulo: '',
-    categoria: CATEGORIAS[0],
-    prioridad: 'Media',
-    descripcion: '',
-  });
+export default function NuevaSolicitud({ ir }) {
+  const [categorias, setCategorias] = useState([]);
+  const [f, setF] = useState({ titulo: '', descripcion: '', categoria_id: '', prioridad: 'Media' });
+  const [archivo, setArchivo] = useState(null);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const entrada = useRef();
 
-  const cambiar = (campo) => (e) => setForm({ ...form, [campo]: e.target.value });
+  useEffect(() => { api.get('/categorias').then((c) => { setCategorias(c); setF((x) => ({ ...x, categoria_id: c[0]?.id || '' })); }); }, []);
+  const poner = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const elegir = (e) => {
+    const a = e.target.files[0];
+    e.target.value = '';
+    if (!a) return;
+    if (!PERMITIDOS.test(a.name)) return setError('Tipo de archivo no permitido');
+    if (a.size > MAX) return setError('El archivo supera 5 MB');
+    setError('');
+    setArchivo(a);
+  };
 
   const enviar = async (e) => {
-    e.preventDefault();
-    setError('');
-    setEnviando(true);
+    e.preventDefault(); setError(''); setEnviando(true);
     try {
-      await crearSolicitud(form);
-      onCreada();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setEnviando(false);
-    }
+      const { id } = await api.post('/solicitudes', f);
+      if (archivo) {
+        const fd = new FormData(); fd.append('archivo', archivo);
+        await api.post(`/solicitudes/${id}/adjuntos`, fd).catch((err) => alert('La solicitud se creó, pero el archivo no se pudo adjuntar: ' + err.message));
+      }
+      ir('detalle', id);
+    } catch (err) { setError(err.message); setEnviando(false); }
   };
 
   return (
     <>
-      <header className="encabezado">
-        <h1>Nueva solicitud</h1>
-      </header>
-
-      <form className="formulario" onSubmit={enviar}>
-        <label htmlFor="titulo">Título</label>
-        <input
-          id="titulo"
-          value={form.titulo}
-          onChange={cambiar('titulo')}
-          maxLength={150}
-          placeholder="Ej. La impresora del segundo piso no funciona"
-          required
-        />
-
-        <div className="dos-columnas">
-          <div>
-            <label htmlFor="categoria">Categoría</label>
-            <select id="categoria" value={form.categoria} onChange={cambiar('categoria')}>
-              {CATEGORIAS.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="prioridad">Prioridad</label>
-            <select id="prioridad" value={form.prioridad} onChange={cambiar('prioridad')}>
-              {PRIORIDADES.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-          </div>
+      <div className="cabecera"><div><h1>Nueva solicitud</h1><p className="sub">Describe tu necesidad; te avisaremos el avance en el seguimiento.</p></div></div>
+      <form className="tarjeta" onSubmit={enviar} style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <label>Título<input value={f.titulo} onChange={poner('titulo')} maxLength={150} placeholder="Ej.: La impresora del piso 2 no imprime" required /></label>
+        <label>Descripción<textarea value={f.descripcion} onChange={poner('descripcion')} maxLength={2000} placeholder="Cuéntanos qué pasa y desde cuándo" required /></label>
+        <div className="formulario-fila">
+          <label>Categoría<select value={f.categoria_id} onChange={poner('categoria_id')}>{categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
+          <label>Prioridad<select value={f.prioridad} onChange={poner('prioridad')}>{PRIORIDADES.map((p) => <option key={p}>{p}</option>)}</select></label>
         </div>
 
-        <label htmlFor="descripcion">Descripción</label>
-        <textarea
-          id="descripcion"
-          rows={5}
-          value={form.descripcion}
-          onChange={cambiar('descripcion')}
-          placeholder="Cuéntanos qué pasa y desde cuándo."
-          required
-        />
+        <div className="campo-archivo">
+          <span className="etiqueta-campo">Adjunto (opcional · máx. 5 MB)</span>
+          <input ref={entrada} type="file" hidden accept=".png,.jpg,.jpeg,.pdf,.txt,.doc,.docx,.xls,.xlsx" onChange={elegir} />
+          {archivo ? (
+            <VistaArchivo archivo={archivo} onQuitar={() => setArchivo(null)}>
+              <span className="vista-tipo">{esImagen(archivo.name) ? 'Vista previa de la imagen' : 'Archivo seleccionado'}</span>
+            </VistaArchivo>
+          ) : (
+            <button type="button" className="zona-subida" onClick={() => entrada.current.click()}>
+              <Icono nombre="subir" tamano={26} />
+              <strong>Seleccionar archivo</strong>
+              <small>Imágenes, PDF, Word o Excel</small>
+            </button>
+          )}
+        </div>
 
-        {error && <p className="error" role="alert">{error}</p>}
-
-        <button className="btn" type="submit" disabled={enviando}>
-          {enviando ? 'Guardando...' : 'Registrar solicitud'}
-        </button>
+        {error && <div className="error">{error}</div>}
+        <div className="acciones">
+          <button className="btn" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</button>
+          <button type="button" className="btn sec" onClick={() => ir('solicitudes')}>Cancelar</button>
+        </div>
       </form>
     </>
   );
