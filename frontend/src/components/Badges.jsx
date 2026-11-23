@@ -8,5 +8,5 @@ export const ROLES_NOMBRE = {
 };
 export const BadgeRol = ({ rol }) => <span className={`badge rol-${rol}`}>{ROLES_NOMBRE[rol]}</span>;
 
-export const ESTADOS = ['Pendiente', 'Asignada', 'En proceso', 'Resuelta', 'Cerrada'];
+export const ESTADOS = ['Pendiente', 'Asignada', 'En proceso', 'Resuelta', 'Cerrada', 'Cancelada'];
 export const PRIORIDADES = ['Baja', 'Media', 'Alta', 'Urgente'];

@@ -29,6 +29,7 @@ export const api = {
   get: (r) => pedir('GET', r),
   post: (r, c) => pedir('POST', r, c),
   patch: (r, c) => pedir('PATCH', r, c),
+  put: (r, c) => pedir('PUT', r, c),
   del: (r) => pedir('DELETE', r),
   blob: async (ruta) => {
     const res = await pedir('GET', ruta, null, true);

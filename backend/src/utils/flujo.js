@@ -1,12 +1,16 @@
-const ESTADOS = ['Pendiente', 'Asignada', 'En proceso', 'Resuelta', 'Cerrada'];
+const ESTADOS = ['Pendiente', 'Asignada', 'En proceso', 'Resuelta', 'Cerrada', 'Cancelada'];
 const PRIORIDADES = ['Baja', 'Media', 'Alta', 'Urgente'];
 const ROLES = ['empleado', 'encargado', 'tecnico', 'administrador'];
+const FINALES = ['Cerrada', 'Cancelada'];
 
 const TRANSICIONES = {
   'Asignada>En proceso': { quien: ['tecnico', 'administrador'], responsable: true },
   'En proceso>Resuelta': { quien: ['tecnico', 'administrador'], responsable: true },
   'Resuelta>Cerrada':    { quien: ['encargado', 'administrador'], solicitante: true },
   'Resuelta>En proceso': { quien: ['encargado', 'administrador'], solicitante: true },
+  'Cerrada>En proceso':  { quien: ['encargado', 'administrador'], solicitante: true },
+  'Pendiente>Cancelada': { quien: ['encargado', 'administrador'], solicitante: true },
+  'Asignada>Cancelada':  { quien: ['encargado', 'administrador'], solicitante: true },
 };
 
 function puedeTransicion(usuario, solicitud, nuevo) {
@@ -31,7 +35,7 @@ function accionesPara(usuario, solicitud) {
 
 function puedeAsignar(usuario, solicitud) {
   return ['encargado', 'administrador'].includes(usuario.rol) &&
-    ['Pendiente', 'Asignada'].includes(solicitud.estado);
+    ['Pendiente', 'Asignada', 'En proceso'].includes(solicitud.estado);
 }
 
 function puedeEditar(usuario, solicitud) {
@@ -44,4 +48,25 @@ function puedeVer(usuario, solicitud) {
   return solicitud.solicitante_id === usuario.id;
 }
 
-module.exports = { ESTADOS, PRIORIDADES, ROLES, puedeTransicion, accionesPara, puedeAsignar, puedeEditar, puedeVer };
+function puedeComentar(solicitud) {
+  return !FINALES.includes(solicitud.estado);
+}
+
+function veInternos(usuario) {
+  return ['encargado', 'tecnico', 'administrador'].includes(usuario.rol);
+}
+
+function puedeEtiquetar(usuario, solicitud) {
+  if (['encargado', 'administrador'].includes(usuario.rol)) return true;
+  return usuario.rol === 'tecnico' && solicitud.responsable_id === usuario.id;
+}
+
+function puedeCalificar(usuario, solicitud) {
+  return usuario.rol === 'empleado' && solicitud.solicitante_id === usuario.id &&
+    solicitud.estado === 'Cerrada' && solicitud.calificacion == null;
+}
+
+module.exports = {
+  ESTADOS, PRIORIDADES, ROLES, puedeTransicion, accionesPara, puedeAsignar, puedeEditar, puedeVer,
+  puedeComentar, veInternos, puedeEtiquetar, puedeCalificar,
+};

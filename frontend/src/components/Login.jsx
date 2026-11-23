@@ -1,16 +1,46 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { api } from '../api';
-import logo from '../assets/logo.png';
+import Icono from './Icono';
+import PantallaAcceso from './PantallaAcceso';
+
+function CampoClave({ etiqueta, ...props }) {
+  const id = useId();
+  const [ver, setVer] = useState(false);
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{etiqueta}</label>
+      <div className="clave-caja">
+        <input id={id} type={ver ? 'text' : 'password'} {...props} />
+        <button type="button" className="ver-clave" onClick={() => setVer(!ver)} aria-controls={id}
+          aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={ver}>
+          <Icono nombre={ver ? 'ojoNo' : 'ojo'} tamano={18} />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function Login({ onEntrar }) {
   const [modo, setModo] = useState('login');
   const [f, setF] = useState({ nombre: '', email: '', password: '', confirmar: '' });
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
+  const [enviado, setEnviado] = useState('');
   const registro = modo === 'registro';
+  const olvide = modo === 'olvide';
 
   const poner = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const cambiarModo = () => { setModo(registro ? 'login' : 'registro'); setError(''); setF({ nombre: '', email: '', password: '', confirmar: '' }); };
+  const irA = (m) => { setModo(m); setError(''); setEnviado(''); setF({ nombre: '', email: '', password: '', confirmar: '' }); };
+  const cambiarModo = () => irA(registro ? 'login' : 'registro');
+
+  const pedirEnlace = async (e) => {
+    e.preventDefault();
+    setError(''); setEnviado('');
+    setCargando(true);
+    try { setEnviado((await api.post('/auth/olvide', { email: f.email })).mensaje); }
+    catch (err) { setError(err.message); }
+    finally { setCargando(false); }
+  };
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -27,39 +57,56 @@ export default function Login({ onEntrar }) {
   };
 
   return (
-    <div className="login">
-      <div className="login-caja">
-        <img src={logo} alt="SolveX" />
-        <h1>{registro ? 'Crea tu cuenta' : 'Bienvenido a SolveX'}</h1>
-        <p className="sub">{registro ? 'Regístrate para enviar y seguir tus solicitudes' : 'Gestión de solicitudes internas'}</p>
-        <form onSubmit={enviar}>
-          {registro && (
-            <label>Nombre completo
-              <input value={f.nombre} onChange={poner('nombre')} maxLength={100} required autoFocus />
+    <PantallaAcceso>
+      {olvide ? (
+        <>
+          <h1>Recupera tu contraseña</h1>
+          <p className="sub">Te enviaremos un enlace para crear una nueva contraseña</p>
+          <form onSubmit={pedirEnlace}>
+            <label>Correo electrónico
+              <input type="email" value={f.email} onChange={poner('email')} maxLength={120} required autoFocus />
             </label>
-          )}
-          <label>Correo electrónico
-            <input type="email" value={f.email} onChange={poner('email')} required autoFocus={!registro} />
-          </label>
-          <label>Contraseña
-            <input type="password" value={f.password} onChange={poner('password')} minLength={registro ? 8 : undefined} required />
-          </label>
-          {registro && (
-            <label>Confirmar contraseña
-              <input type="password" value={f.confirmar} onChange={poner('confirmar')} minLength={8} required />
+            {error && <div className="error">{error}</div>}
+            {enviado && <div className="exito">{enviado}</div>}
+            <button className="btn" disabled={cargando}>{cargando ? 'Un momento…' : 'Enviar enlace'}</button>
+          </form>
+          <p className="cambio-modo">
+            <button type="button" className="enlace" onClick={() => irA('login')}>Volver a iniciar sesión</button>
+          </p>
+        </>
+      ) : (
+        <>
+          <h1>{registro ? 'Crea tu cuenta' : 'Inicia sesión'}</h1>
+          <p className="sub">{registro ? 'Regístrate para enviar y seguir tus solicitudes' : 'Gestión de solicitudes internas'}</p>
+          <form onSubmit={enviar}>
+            {registro && (
+              <label>Nombre completo
+                <input value={f.nombre} onChange={poner('nombre')} maxLength={100} required autoFocus />
+              </label>
+            )}
+            <label>Correo electrónico
+              <input type="email" value={f.email} onChange={poner('email')} autoComplete="email" required autoFocus={!registro} />
             </label>
-          )}
-          {registro && <p className="sub" style={{ marginTop: -6 }}>Mínimo 8 caracteres.</p>}
-          {error && <div className="error">{error}</div>}
-          <button className="btn" disabled={cargando}>
-            {cargando ? 'Un momento…' : registro ? 'Crear cuenta' : 'Iniciar sesión'}
-          </button>
-        </form>
-        <p className="cambio-modo">
-          {registro ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?'}{' '}
-          <button type="button" className="enlace" onClick={cambiarModo}>{registro ? 'Inicia sesión' : 'Regístrate'}</button>
-        </p>
-      </div>
-    </div>
+            <CampoClave etiqueta="Contraseña" value={f.password} onChange={poner('password')} minLength={registro ? 8 : undefined}
+              autoComplete={registro ? 'new-password' : 'current-password'} required />
+            {!registro && (
+              <button type="button" className="enlace olvide" onClick={() => irA('olvide')}>¿Olvidaste tu contraseña?</button>
+            )}
+            {registro && (
+              <CampoClave etiqueta="Confirmar contraseña" value={f.confirmar} onChange={poner('confirmar')} minLength={8} autoComplete="new-password" required />
+            )}
+            {registro && <p className="sub" style={{ marginTop: -6 }}>Mínimo 8 caracteres.</p>}
+            {error && <div className="error">{error}</div>}
+            <button className="btn" disabled={cargando}>
+              {cargando ? 'Un momento…' : registro ? 'Crear cuenta' : 'Iniciar sesión'}
+            </button>
+          </form>
+          <p className="cambio-modo">
+            {registro ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?'}{' '}
+            <button type="button" className="enlace" onClick={cambiarModo}>{registro ? 'Inicia sesión' : 'Regístrate'}</button>
+          </p>
+        </>
+      )}
+    </PantallaAcceso>
   );
 }

@@ -5,6 +5,14 @@
     <link rel="icon" type="image/png" href="/logo-icono.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SolveX</title>
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('solvex_tema'); } catch (e) {}
+        if (t !== 'oscuro' && t !== 'claro') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+        document.documentElement.setAttribute('data-tema', t);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
