@@ -16,7 +16,7 @@ export default function Miniatura({ ruta, nombre, onAbrir }) {
 
   return (
     <button type="button" className="miniatura" onClick={() => url && onAbrir(url, nombre)} title="Ver imagen">
-      {url ? <img src={url} alt={nombre} /> : <Icono nombre="imagen" tamano={26} />}
+      {url ? <img src={url} alt={nombre} /> : <Icono nombre="Image" tamano={26} />}
     </button>
   );
 }
@@ -31,7 +31,7 @@ export function Visor({ imagen, onCerrar }) {
   if (!imagen) return null;
   return (
     <div className="visor" onClick={onCerrar}>
-      <button type="button" className="visor-cerrar" onClick={onCerrar} aria-label="Cerrar"><Icono nombre="cerrar" tamano={24} /></button>
+      <button type="button" className="visor-cerrar" onClick={onCerrar} aria-label="Cerrar"><Icono nombre="X" tamano={24} /></button>
       <img src={imagen.url} alt={imagen.nombre} onClick={(e) => e.stopPropagation()} />
       <p onClick={(e) => e.stopPropagation()}>{imagen.nombre}</p>
     </div>

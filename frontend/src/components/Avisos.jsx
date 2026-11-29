@@ -13,9 +13,9 @@ function Aviso({ id, tipo, texto, quitar }) {
 
   return (
     <div className={`aviso aviso-${tipo}`} role={tipo === 'error' ? 'alert' : 'status'}>
-      <span className="aviso-icono"><Icono nombre={tipo === 'error' ? 'alerta' : 'check'} tamano={18} /></span>
+      <span className="aviso-icono"><Icono nombre={tipo === 'error' ? 'AlertCircle' : 'CheckCircle2'} tamano={18} /></span>
       <p>{texto}</p>
-      <button type="button" className="aviso-cerrar" onClick={() => quitar(id)} aria-label="Cerrar aviso"><Icono nombre="cerrar" tamano={16} /></button>
+      <button type="button" className="aviso-cerrar" onClick={() => quitar(id)} aria-label="Cerrar aviso"><Icono nombre="X" tamano={16} /></button>
     </div>
   );
 }

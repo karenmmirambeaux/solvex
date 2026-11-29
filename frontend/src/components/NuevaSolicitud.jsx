@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, aQuery, fechaHora } from '../api';
 import Icono from './Icono';
+import Mensaje from './Mensaje';
 import VistaArchivo, { esImagen } from './VistaArchivo';
 import { BadgeEstado, PRIORIDADES } from './Badges';
 import Contador from './Contador';
@@ -88,14 +89,14 @@ export default function NuevaSolicitud({ ir }) {
             </VistaArchivo>
           ) : (
             <button type="button" className="zona-subida" onClick={() => entrada.current.click()}>
-              <Icono nombre="subir" tamano={26} />
+              <Icono nombre="Upload" tamano={26} />
               <strong>Seleccionar archivo</strong>
               <small>Imágenes, PDF, Word o Excel</small>
             </button>
           )}
         </div>
 
-        {error && <div className="error">{error}</div>}
+        {error && <Mensaje tipo="error">{error}</Mensaje>}
         <div className="acciones">
           <button className="btn" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</button>
           <button type="button" className="btn sec" onClick={() => ir('solicitudes')}>Cancelar</button>

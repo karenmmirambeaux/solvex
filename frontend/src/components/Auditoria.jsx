@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, aQuery, fechaHora } from '../api';
 import Icono from './Icono';
+import Mensaje from './Mensaje';
 import Avatar from './Avatar';
 import Vacio from './Vacio';
 import { EsqTabla } from './Esqueleto';
@@ -52,10 +53,10 @@ export default function Auditoria() {
         <div className="formulario-fila">
           <label>Desde<input type="date" value={rango.desde} max={rango.hasta || undefined} onChange={(e) => setRango({ ...rango, desde: e.target.value })} /></label>
           <label>Hasta<input type="date" value={rango.hasta} min={rango.desde || undefined} onChange={(e) => setRango({ ...rango, hasta: e.target.value })} /></label>
-          <button className="btn" disabled={exportando}><Icono nombre="descargar" tamano={18} /> {exportando ? 'Exportando…' : 'Exportar CSV'}</button>
+          <button className="btn" disabled={exportando}><Icono nombre="Download" tamano={18} /> {exportando ? 'Exportando…' : 'Exportar CSV'}</button>
         </div>
       </form>
-      {error && <div className="error" style={{ marginBottom: 14 }}>{error}</div>}
+      {error && <Mensaje tipo="error" style={{ marginBottom: 14 }}>{error}</Mensaje>}
       {!res && !error && <EsqTabla columnas={4} filas={8} />}
       {res && !res.datos.length && (
         <div className="tarjeta"><Vacio tipo="registro" titulo="Sin acciones registradas" texto="Aquí aparecerán los cambios que hagan los administradores sobre usuarios, categorías y tiempos objetivo." /></div>

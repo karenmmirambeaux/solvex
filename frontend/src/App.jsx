@@ -13,7 +13,6 @@ import Categorias from './components/Categorias';
 import Auditoria from './components/Auditoria';
 import Tiempos from './components/Tiempos';
 import Campana from './components/Campana';
-import Restablecer from './components/Restablecer';
 import Perfil from './components/Perfil';
 import BusquedaGlobal from './components/BusquedaGlobal';
 import Avatar from './components/Avatar';
@@ -23,36 +22,31 @@ import logoOscuro from './assets/logo-horizontal-oscuro.png';
 
 const MENUS = {
   empleado: [
-    ['inicio', 'Inicio', 'inicio', 'General'],
-    ['solicitudes', 'Mis solicitudes', 'lista', 'Solicitudes'],
-    ['nueva', 'Nueva solicitud', 'mas', 'Solicitudes'],
+    ['inicio', 'Inicio', 'LayoutDashboard', 'General'],
+    ['solicitudes', 'Mis solicitudes', 'ClipboardList', 'Solicitudes'],
+    ['nueva', 'Nueva solicitud', 'Plus', 'Solicitudes'],
   ],
   tecnico: [
-    ['inicio', 'Inicio', 'inicio', 'General'],
-    ['solicitudes', 'Mis asignaciones', 'lista', 'Trabajo'],
+    ['inicio', 'Inicio', 'LayoutDashboard', 'General'],
+    ['solicitudes', 'Mis asignaciones', 'ClipboardList', 'Trabajo'],
   ],
   encargado: [
-    ['inicio', 'Inicio', 'inicio', 'General'],
-    ['solicitudes', 'Solicitudes', 'lista', 'Gestión'],
-    ['reportes', 'Reportes', 'grafica', 'Gestión'],
+    ['inicio', 'Inicio', 'LayoutDashboard', 'General'],
+    ['solicitudes', 'Solicitudes', 'ClipboardList', 'Gestión'],
+    ['reportes', 'Reportes', 'BarChart3', 'Gestión'],
   ],
   administrador: [
-    ['inicio', 'Inicio', 'inicio', 'General'],
-    ['solicitudes', 'Solicitudes', 'lista', 'Gestión'],
-    ['reportes', 'Reportes', 'grafica', 'Gestión'],
-    ['usuarios', 'Usuarios', 'usuarios', 'Administración'],
-    ['categorias', 'Categorías', 'etiqueta', 'Administración'],
-    ['tiempos', 'Tiempos objetivo', 'reloj', 'Administración'],
-    ['auditoria', 'Auditoría', 'escudo', 'Administración'],
+    ['inicio', 'Inicio', 'LayoutDashboard', 'General'],
+    ['solicitudes', 'Solicitudes', 'ClipboardList', 'Gestión'],
+    ['reportes', 'Reportes', 'BarChart3', 'Gestión'],
+    ['usuarios', 'Usuarios', 'Users', 'Administración'],
+    ['categorias', 'Categorías', 'Tags', 'Administración'],
+    ['tiempos', 'Tiempos objetivo', 'Timer', 'Administración'],
+    ['auditoria', 'Auditoría', 'ShieldCheck', 'Administración'],
   ],
 };
 
 const MOVIL = '(max-width: 900px)';
-
-const leerToken = () => {
-  const m = window.location.hash.match(/^#restablecer=(.+)$/);
-  return m ? m[1] : null;
-};
 
 const escribiendo = (el) => !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
@@ -81,7 +75,6 @@ function Atajos({ rol, onCerrar }) {
 export default function App() {
   const [sesion, setSesion] = useState(leerSesion());
   const [vista, setVista] = useState({ nombre: 'inicio' });
-  const [token, setToken] = useState(leerToken);
   const [tema, setTema] = useState(() => document.documentElement.getAttribute('data-tema') || 'claro');
   const [movil, setMovil] = useState(() => window.matchMedia(MOVIL).matches);
   const [menuAbierto, setMenuAbierto] = useState(false);
@@ -125,10 +118,6 @@ export default function App() {
     setTema(t);
   };
 
-  if (token) {
-    return <Restablecer token={token} onListo={() => { window.history.replaceState(null, '', window.location.pathname + window.location.search); setToken(null); }} />;
-  }
-
   if (!sesion) {
     return <Login onEntrar={(s) => { guardarSesion(s); setSesion(s); setVista({ nombre: 'inicio' }); }} />;
   }
@@ -165,7 +154,7 @@ export default function App() {
       {movil && (
         <header className="barra-movil">
           <button type="button" className="icono-btn hamburguesa" onClick={() => setMenuAbierto(true)} aria-label="Abrir menú" aria-expanded={menuAbierto} aria-controls="menu-lateral">
-            <Icono nombre="menu" tamano={22} />
+            <Icono nombre="Menu" tamano={22} />
           </button>
           <img className="logo solo-claro" src={logo} alt="SolveX" />
           <img className="logo solo-oscuro" src={logoOscuro} alt="SolveX" />
@@ -178,7 +167,7 @@ export default function App() {
           <img className="logo solo-claro" src={logo} alt="SolveX" />
           <img className="logo solo-oscuro" src={logoOscuro} alt="SolveX" />
           {movil
-            ? <button type="button" className="icono-btn" onClick={() => setMenuAbierto(false)} aria-label="Cerrar menú"><Icono nombre="cerrar" tamano={20} /></button>
+            ? <button type="button" className="icono-btn" onClick={() => setMenuAbierto(false)} aria-label="Cerrar menú"><Icono nombre="X" tamano={18} /></button>
             : <Campana ir={ir} clave={`${vista.nombre}-${vista.id ?? ''}`} />}
         </div>
         <nav className="menu" aria-label="Principal">
@@ -187,7 +176,7 @@ export default function App() {
               <div className="menu-grupo">{g.nombre}</div>
               {g.items.map(([clave, texto, icono]) => (
                 <button key={clave} className={activo === clave ? 'activo' : ''} aria-current={activo === clave ? 'page' : undefined} onClick={() => ir(clave)}>
-                  <span className="ico"><Icono nombre={icono} tamano={19} /></span>
+                  <span className="ico"><Icono nombre={icono} tamano={18} /></span>
                   {texto}
                 </button>
               ))}
@@ -203,13 +192,13 @@ export default function App() {
             </div>
           </button>
           <button className="salir tema" onClick={cambiarTema}>
-            <Icono nombre={tema === 'oscuro' ? 'sol' : 'luna'} tamano={18} /> {tema === 'oscuro' ? 'Modo claro' : 'Modo oscuro'}
+            <Icono nombre={tema === 'oscuro' ? 'Sun' : 'Moon'} tamano={18} /> {tema === 'oscuro' ? 'Modo claro' : 'Modo oscuro'}
           </button>
           <button className="salir tema" onClick={() => setAtajos(true)}>
-            <Icono nombre="teclado" tamano={18} /> Atajos de teclado
+            <Icono nombre="Keyboard" tamano={18} /> Atajos de teclado
           </button>
           <button className="salir" onClick={() => { borrarSesion(); setSesion(null); }}>
-            <Icono nombre="salir" tamano={18} /> Cerrar sesión
+            <Icono nombre="LogOut" tamano={18} /> Cerrar sesión
           </button>
         </div>
       </aside>

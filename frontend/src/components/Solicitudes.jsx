@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, aQuery, duracion } from '../api';
 import Icono from './Icono';
+import Mensaje from './Mensaje';
 import { BadgeEstado, BadgePrioridad, ESTADOS, PRIORIDADES } from './Badges';
 import Tablero from './Tablero';
 import Vacio from './Vacio';
@@ -43,9 +44,9 @@ export default function Solicitudes({ usuario, ir }) {
   const exportar = () => api.descargar(`/reportes/solicitudes.csv?${aQuery(filtros)}`, 'solvex_solicitudes.csv').catch((e) => avisos.error(e.message));
 
   const vacio = hayFiltros
-    ? <Vacio tipo="busqueda" titulo="Sin resultados" texto="No hay solicitudes que coincidan con esos filtros." accion={{ texto: 'Limpiar filtros', onClick: limpiar, secundario: true }} />
+    ? <Vacio tipo="busqueda" titulo="Sin resultados" texto="No hay solicitudes que coincidan con esos filtros." accion={{ texto: 'Limpiar filtros', icono: 'Filter', onClick: limpiar, secundario: true }} />
     : usuario.rol === 'empleado'
-      ? <Vacio tipo="bandeja" titulo="Aún no tienes solicitudes" texto="Cuando necesites algo, crea una solicitud y podrás seguir su avance aquí." accion={{ texto: 'Crear mi primera solicitud', icono: 'mas', onClick: () => ir('nueva') }} />
+      ? <Vacio tipo="bandeja" titulo="Aún no tienes solicitudes" texto="Cuando necesites algo, crea una solicitud y podrás seguir su avance aquí." accion={{ texto: 'Crear mi primera solicitud', icono: 'Plus', onClick: () => ir('nueva') }} />
       : <Vacio tipo="bandeja" titulo="No hay solicitudes" texto={usuario.rol === 'tecnico' ? 'Cuando te asignen una solicitud aparecerá aquí.' : 'Todavía no se ha registrado ninguna solicitud.'} />;
 
   return (
@@ -54,16 +55,16 @@ export default function Solicitudes({ usuario, ir }) {
         <div><h1>{titulo}</h1><p className="sub">{vista === 'tablero' ? 'Arrastra una tarjeta a otra columna para cambiar su estado' : res ? `${res.total} resultado${res.total === 1 ? '' : 's'}` : 'Cargando…'}</p></div>
         <div className="acciones">
           <div className="conmutador" role="group" aria-label="Vista">
-            <button className={vista === 'lista' ? 'activo' : ''} aria-pressed={vista === 'lista'} onClick={() => elegirVista('lista')}><Icono nombre="lista" tamano={16} /> Lista</button>
-            <button className={vista === 'tablero' ? 'activo' : ''} aria-pressed={vista === 'tablero'} onClick={() => elegirVista('tablero')}><Icono nombre="tablero" tamano={16} /> Tablero</button>
+            <button className={vista === 'lista' ? 'activo' : ''} aria-pressed={vista === 'lista'} onClick={() => elegirVista('lista')}><Icono nombre="ClipboardList" tamano={18} /> Lista</button>
+            <button className={vista === 'tablero' ? 'activo' : ''} aria-pressed={vista === 'tablero'} onClick={() => elegirVista('tablero')}><Icono nombre="Kanban" tamano={18} /> Tablero</button>
           </div>
-          {gestion && <button className="btn sec" onClick={exportar}><Icono nombre="descargar" tamano={18} /> Exportar CSV</button>}
-          {usuario.rol === 'empleado' && <button className="btn" onClick={() => ir('nueva')}><Icono nombre="mas" tamano={18} /> Nueva</button>}
+          {gestion && <button className="btn sec" onClick={exportar}><Icono nombre="Download" tamano={18} /> Exportar CSV</button>}
+          {usuario.rol === 'empleado' && <button className="btn" onClick={() => ir('nueva')}><Icono nombre="Plus" tamano={18} /> Nueva</button>}
         </div>
       </div>
 
       <div className="filtros">
-        <div className="buscador"><Icono nombre="buscar" tamano={18} />
+        <div className="buscador"><Icono nombre="Search" tamano={18} />
           <input placeholder="Buscar por título, descripción o #" aria-label="Buscar en solicitudes" value={filtros.q} onChange={cambiar('q')} />
         </div>
         <select value={filtros.estado} onChange={cambiar('estado')} aria-label="Estado"><option value="">Todos los estados</option>{ESTADOS.map((e) => <option key={e}>{e}</option>)}</select>
@@ -78,12 +79,12 @@ export default function Solicitudes({ usuario, ir }) {
         )}
         <input type="date" title="Desde" aria-label="Desde" value={filtros.desde} onChange={cambiar('desde')} />
         <input type="date" title="Hasta" aria-label="Hasta" value={filtros.hasta} onChange={cambiar('hasta')} />
-        {hayFiltros && <button className="btn sec" onClick={limpiar}>Limpiar</button>}
+        {hayFiltros && <button className="btn sec" onClick={limpiar}><Icono nombre="Filter" tamano={18} /> Limpiar</button>}
       </div>
 
       {vista === 'tablero' ? <Tablero filtros={filtros} gestion={gestion} tecnicos={tecnicos} ir={ir} /> : (
       <>
-      {error && <div className="error">{error}</div>}
+      {error && <Mensaje tipo="error">{error}</Mensaje>}
       {!res && !error && <EsqLista />}
       {res && (
         <div className="lista">
@@ -95,9 +96,9 @@ export default function Solicitudes({ usuario, ir }) {
                   <span>{s.categoria}</span>
                   {usuario.rol !== 'empleado' && <span>Solicita: {s.solicitante}</span>}
                   <span>Responsable: {s.responsable || 'sin asignar'}</span>
-                  <span><Icono nombre="reloj" tamano={13} /> {duracion(s.minutos_atencion)}</span>
+                  <span><Icono nombre="Clock" tamano={14} /> {duracion(s.minutos_atencion)}</span>
                   {s.etiquetas && <span className="chips">{s.etiquetas.split(',').map((e) => <span className="chip" key={e}>{e}</span>)}</span>}
-                  {s.vencida && <span className="vencida"><Icono nombre="alerta" tamano={14} /> Vencida</span>}
+                  {s.vencida && <span className="vencida"><Icono nombre="AlertTriangle" tamano={14} /> Vencida</span>}
                 </div>
               </div>
               <div className="lado"><BadgePrioridad prioridad={s.prioridad} /><BadgeEstado estado={s.estado} /></div>

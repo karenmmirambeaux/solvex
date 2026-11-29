@@ -5,7 +5,7 @@ import Icono from './Icono';
 import Avatar from './Avatar';
 import Vacio from './Vacio';
 
-const ICONOS = { asignada: 'usuarios', reasignada: 'usuarios', resuelta: 'check', cerrada: 'check', reabierta: 'volver', cancelada: 'cerrar', vencida: 'alerta' };
+const ICONOS = { asignada: 'UserPlus', reasignada: 'RefreshCw', resuelta: 'CheckCircle2', cerrada: 'Lock', reabierta: 'RotateCcw', cancelada: 'XCircle', vencida: 'AlertTriangle', comentario: 'MessageSquare' };
 const ANCHO = 380;
 const MARGEN = 10;
 
@@ -83,7 +83,7 @@ export default function Campana({ ir, clave }) {
   return (
     <div className="campana" ref={caja}>
       <button type="button" ref={boton} className="campana-btn" onClick={alternar} aria-label={`Notificaciones${n.no_leidas ? `, ${n.no_leidas} sin leer` : ''}`} aria-expanded={abierta} aria-haspopup="dialog">
-        <Icono nombre="campana" tamano={20} />
+        <Icono nombre="Bell" tamano={18} />
         {n.no_leidas > 0 && <span className="campana-contador">{n.no_leidas > 99 ? '99+' : n.no_leidas}</span>}
       </button>
       {abierta && posicion && createPortal(
@@ -99,7 +99,7 @@ export default function Campana({ ir, clave }) {
                 return (
                   <li key={x.id}>
                     <button type="button" className={x.leida ? '' : 'no-leida'} onClick={() => abrir(x)}>
-                      {quien ? <Avatar nombre={quien} tamano={30} /> : <span className={`notif-icono tipo-${x.tipo}`}><Icono nombre={ICONOS[x.tipo] || 'campana'} tamano={15} /></span>}
+                      {quien ? <Avatar nombre={quien} tamano={30} /> : <span className={`notif-icono tipo-${x.tipo}`}><Icono nombre={ICONOS[x.tipo] || 'Bell'} tamano={16} /></span>}
                       <span className="notif-texto">
                         <span>{x.mensaje}</span>
                         <small>{fechaHora(x.creado_en)}</small>

@@ -3,6 +3,7 @@ import { api, aQuery } from '../api';
 import { BadgePrioridad } from './Badges';
 import { COLOR_ESTADO } from './Barras';
 import Avatar from './Avatar';
+import Mensaje from './Mensaje';
 import { EsqTablero } from './Esqueleto';
 import { useAvisos } from './Avisos';
 import { Modal, useConfirmar } from './Modal';
@@ -79,7 +80,7 @@ export default function Tablero({ filtros, gestion, tecnicos, ir }) {
     if (s) mover(s, columna);
   };
 
-  if (!res) return errorCarga ? <div className="error">{errorCarga}</div> : <EsqTablero />;
+  if (!res) return errorCarga ? <Mensaje tipo="error">{errorCarga}</Mensaje> : <EsqTablero />;
 
   return (
     <>

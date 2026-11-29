@@ -13,13 +13,13 @@ export default function Progreso({ estado }) {
           const tipo = cancelada ? 'inactivo' : i < actual ? 'hecho' : i === actual ? 'actual' : 'pendiente';
           return (
             <li key={p} className={tipo} aria-current={tipo === 'actual' ? 'step' : undefined}>
-              <span className="paso-punto">{tipo === 'hecho' ? <Icono nombre="check" tamano={14} /> : i + 1}</span>
+              <span className="paso-punto">{tipo === 'hecho' ? <Icono nombre="Check" tamano={14} /> : i + 1}</span>
               <span className="paso-nombre">{p}<span className="solo-lector">{tipo === 'hecho' ? ' (completado)' : tipo === 'actual' ? ' (actual)' : ''}</span></span>
             </li>
           );
         })}
       </ol>
-      {cancelada && <p className="progreso-cancelada"><Icono nombre="cerrar" tamano={15} /> Solicitud cancelada: el proceso se detuvo y no admite más cambios.</p>}
+      {cancelada && <p className="progreso-cancelada"><Icono nombre="XCircle" tamano={16} /> Solicitud cancelada: el proceso se detuvo y no admite más cambios.</p>}
     </div>
   );
 }

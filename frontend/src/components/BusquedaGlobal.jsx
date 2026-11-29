@@ -74,8 +74,9 @@ export default function BusquedaGlobal({ usuario, ir }) {
   return (
     <div className="busqueda-global" ref={caja}>
       <div className="busqueda-campo">
-        <Icono nombre="buscar" tamano={18} />
-        <input ref={entrada} value={q} placeholder="Buscar solicitudes y usuarios…" maxLength={100}
+        <Icono nombre="Search" tamano={18} />
+        <input ref={entrada} value={q} maxLength={100}
+          placeholder={['encargado', 'administrador'].includes(usuario.rol) ? 'Buscar solicitudes y usuarios…' : 'Buscar en mis solicitudes…'}
           role="combobox" aria-expanded={mostrar} aria-controls="busqueda-resultados" aria-autocomplete="list"
           aria-activedescendant={mostrar && elegibles[activo] ? `res-${elegibles[activo].tipo}-${elegibles[activo].id}` : undefined}
           onChange={(e) => { setQ(e.target.value); setAbierto(true); }} onFocus={() => setAbierto(true)} onKeyDown={tecla} />
@@ -100,7 +101,7 @@ export default function BusquedaGlobal({ usuario, ir }) {
                 );
               })}
               {!visibles.solicitudes.length && <p className="sub busqueda-vacia">Sin solicitudes que coincidan.</p>}
-              {['encargado', 'administrador'].includes(usuario.rol) && (
+              {visibles.usuarios.length > 0 && (
                 <>
                   <div className="busqueda-grupo">Usuarios</div>
                   {visibles.usuarios.map((u) => {
@@ -119,7 +120,6 @@ export default function BusquedaGlobal({ usuario, ir }) {
                       </button>
                     );
                   })}
-                  {!visibles.usuarios.length && <p className="sub busqueda-vacia">Sin usuarios que coincidan.</p>}
                 </>
               )}
             </>

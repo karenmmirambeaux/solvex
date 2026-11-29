@@ -18,14 +18,14 @@ export default function VistaArchivo({ archivo, onQuitar, children }) {
   return (
     <div className="vista-archivo">
       <div className="vista-miniatura">
-        {url ? <img src={url} alt={archivo.name} /> : <Icono nombre="archivo" tamano={30} />}
+        {url ? <img src={url} alt={archivo.name} /> : <Icono nombre="FileText" tamano={30} />}
       </div>
       <div className="vista-info">
         <strong>{archivo.name}</strong>
         <small>{tamanoLegible(archivo.size)}</small>
         {children}
       </div>
-      <button type="button" className="vista-quitar" onClick={onQuitar} aria-label="Quitar archivo"><Icono nombre="cerrar" tamano={18} /></button>
+      <button type="button" className="vista-quitar" onClick={onQuitar} aria-label="Quitar archivo"><Icono nombre="X" tamano={18} /></button>
     </div>
   );
 }

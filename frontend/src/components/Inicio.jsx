@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, duracion } from '../api';
 import Icono from './Icono';
+import Mensaje from './Mensaje';
 import Barras, { Dona, COLOR_ESTADO, COLOR_PRIORIDAD, ordenar } from './Barras';
 import { ESTADOS, PRIORIDADES } from './Badges';
 import { EsqInicio } from './Esqueleto';
@@ -51,7 +52,7 @@ function Tendencia({ actual, anterior, creadas, mejor }) {
 function Kpi({ icono, titulo, valor, formato, nota, tendencia, tono = '', compacto = false }) {
   return (
     <div className={`kpi ${tono} ${compacto ? 'kpi-compacto' : ''}`}>
-      <span className="kpi-icono"><Icono nombre={icono} tamano={18} /></span>
+      <span className="kpi-icono"><Icono nombre={icono} tamano={22} /></span>
       <span>{titulo}</span>
       <strong>{valor == null ? '—' : <NumeroAnimado valor={valor} formato={formato} />}</strong>
       {nota && <small>{nota}</small>}
@@ -68,7 +69,7 @@ export default function Inicio({ usuario, ir }) {
 
   useEffect(() => { api.get('/reportes/resumen').then(setR).catch((e) => setError(e.message)); }, []);
 
-  if (error) return <div className="error">{error}</div>;
+  if (error) return <Mensaje tipo="error">{error}</Mensaje>;
   if (!r) return <EsqInicio />;
 
   const conteo = Object.fromEntries(r.tendencia.map((d) => [d.dia, d.total]));
@@ -87,17 +88,17 @@ export default function Inicio({ usuario, ir }) {
     <>
       <div className="cabecera">
         <div><h1>{saludoPorHora(hora)}, {usuario.nombre.split(' ')[0]}</h1><p className="sub">{SALUDO[usuario.rol]}</p></div>
-        {usuario.rol === 'empleado' && <button className="btn" onClick={() => ir('nueva')}><Icono nombre="mas" tamano={18} /> Nueva solicitud</button>}
+        {usuario.rol === 'empleado' && <button className="btn" onClick={() => ir('nueva')}><Icono nombre="Plus" tamano={18} /> Nueva solicitud</button>}
       </div>
 
       <div className="rejilla kpis">
-        <Kpi icono="lista" titulo="Total" valor={r.total} nota={sa.creadas != null ? `${sa.creadas} creada${sa.creadas === 1 ? '' : 's'} esta semana` : null}
+        <Kpi icono="Inbox" titulo="Total" valor={r.total} nota={sa.creadas != null ? `${sa.creadas} creada${sa.creadas === 1 ? '' : 's'} esta semana` : null}
           tendencia={<Tendencia actual={sa.creadas} anterior={sp.creadas} creadas={creadas} />} />
-        <Kpi icono="archivo" titulo="Abiertas" valor={r.abiertas} />
-        {gestion && <Kpi icono="usuarios" titulo="Sin asignar" valor={r.sin_asignar} />}
-        <Kpi icono="alerta" titulo="Vencidas" valor={r.vencidas} nota="fuera del tiempo objetivo" tono={r.vencidas ? 'alerta' : ''} />
-        <Kpi icono="reloj" titulo="Tiempo promedio" valor={r.promedio_minutos} formato={duracion} nota="de resolución" compacto />
-        <Kpi icono="check" titulo="Cumplimiento" valor={r.cumplimiento_sla} formato={porcentaje} nota="resueltas a tiempo" tono={r.cumplimiento_sla >= 80 ? 'ok' : ''} />
+        <Kpi icono="FolderOpen" titulo="Abiertas" valor={r.abiertas} />
+        {gestion && <Kpi icono="UserX" titulo="Sin asignar" valor={r.sin_asignar} />}
+        <Kpi icono="AlertTriangle" titulo="Vencidas" valor={r.vencidas} nota="fuera del tiempo objetivo" tono={r.vencidas ? 'alerta' : ''} />
+        <Kpi icono="Clock" titulo="Tiempo promedio" valor={r.promedio_minutos} formato={duracion} nota="de resolución" compacto />
+        <Kpi icono="CheckCircle2" titulo="Cumplimiento" valor={r.cumplimiento_sla} formato={porcentaje} nota="resueltas a tiempo" tono={r.cumplimiento_sla >= 80 ? 'ok' : ''} />
       </div>
 
       <div className="rejilla dos">

@@ -25,14 +25,3 @@ CREATE TABLE auditoria (
   INDEX idx_audit_fecha (creado_en),
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id_usuarios)
 );
-
-CREATE TABLE recuperaciones_clave (
-  id_recuperaciones_clave INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  usuario_id INT NOT NULL,
-  token_hash CHAR(64) NOT NULL,
-  expira_en DATETIME NOT NULL,
-  usado TINYINT(1) NOT NULL DEFAULT 0,
-  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_rec_token (token_hash),
-  FOREIGN KEY (usuario_id) REFERENCES usuarios(id_usuarios)
-);

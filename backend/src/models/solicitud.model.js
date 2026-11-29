@@ -144,8 +144,17 @@ exports.sugerencias = async (usuario, palabras) => {
   return f;
 };
 
+const BUSQUEDA_POR_ROL = {
+  empleado: (u) => ({ sql: 's.solicitante_id = ?', params: [u.id] }),
+  tecnico: (u) => ({ sql: 's.responsable_id = ?', params: [u.id] }),
+  encargado: () => ({ sql: '1=1', params: [] }),
+  administrador: () => ({ sql: '1=1', params: [] }),
+};
+
 exports.buscar = async (usuario, q) => {
-  const a = alcance(usuario);
+  const ambito = BUSQUEDA_POR_ROL[usuario.rol];
+  if (!ambito) return [];
+  const a = ambito(usuario);
   const like = `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
   const numero = /^#?\d+$/.test(q) ? parseInt(q.replace('#', ''), 10) : 0;
   const [f] = await db.query(

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, fechaHora, duracion } from '../api';
 import Icono from './Icono';
+import Mensaje from './Mensaje';
 import { BadgeEstado, BadgePrioridad, BadgeRol, PRIORIDADES } from './Badges';
 import VistaArchivo, { esImagen, tamanoLegible } from './VistaArchivo';
 import Miniatura, { Visor } from './Miniatura';
@@ -25,6 +26,11 @@ const etiquetaAccion = (actual, nuevo) => ({
   'Pendiente>Cancelada': 'Cancelar solicitud',
   'Asignada>Cancelada': 'Cancelar solicitud',
 }[`${actual}>${nuevo}`] || nuevo);
+
+const iconoAccion = (actual, nuevo) => {
+  if (nuevo === 'En proceso') return ['Resuelta', 'Cerrada'].includes(actual) ? 'RotateCcw' : 'Play';
+  return { Resuelta: 'CheckCircle2', Cerrada: 'Lock', Cancelada: 'XCircle' }[nuevo] || 'CheckCircle2';
+};
 
 export default function Detalle({ id, usuario, ir }) {
   const avisos = useAvisos();
@@ -103,7 +109,7 @@ export default function Detalle({ id, usuario, ir }) {
     finally { setOcupado(false); }
   };
 
-  if (errorCarga && !d) return <><button className="btn sec" onClick={() => ir('solicitudes')}>Volver</button><div className="error" style={{ marginTop: 16 }}>{errorCarga}</div></>;
+  if (errorCarga && !d) return <><button className="btn sec" onClick={() => ir('solicitudes')}><Icono nombre="ArrowLeft" tamano={18} /> Volver</button><Mensaje tipo="error" style={{ marginTop: 16 }}>{errorCarga}</Mensaje></>;
   if (!d) return <EsqDetalle />;
   const s = d.solicitud;
   const publicos = d.comentarios.filter((c) => !c.interno);
@@ -169,7 +175,7 @@ export default function Detalle({ id, usuario, ir }) {
 
   return (
     <>
-      <button className="btn sec chico" onClick={() => ir('solicitudes')} style={{ marginBottom: 16 }}><Icono nombre="volver" tamano={16} /> Volver</button>
+      <button className="btn sec chico" onClick={() => ir('solicitudes')} style={{ marginBottom: 16 }}><Icono nombre="ArrowLeft" tamano={18} /> Volver</button>
       <div className="solo-impresion impresion-cabecera">
         <img src={logo} alt="SolveX" />
         <h1>Solicitud #{s.id} · {s.titulo}</h1>
@@ -188,8 +194,8 @@ export default function Detalle({ id, usuario, ir }) {
       <div className="cabecera">
         <div><h1>#{s.id} · {s.titulo}</h1><p className="sub">Creada el {fechaHora(s.creado_en)} por {s.solicitante}</p></div>
         <div className="acciones">
-          <button className="btn sec chico" onClick={imprimir} disabled={preparando}><Icono nombre="imprimir" tamano={15} /> {preparando ? 'Preparando…' : 'Imprimir / PDF'}</button>
-          {d.puede_editar && !editando && <button className="btn sec chico" onClick={abrirEdicion}><Icono nombre="editar" tamano={15} /> Editar</button>}
+          <button className="btn sec chico" onClick={imprimir} disabled={preparando}><Icono nombre="Printer" tamano={18} /> {preparando ? 'Preparando…' : 'Imprimir / PDF'}</button>
+          {d.puede_editar && !editando && <button className="btn sec chico" onClick={abrirEdicion}><Icono nombre="Pencil" tamano={18} /> Editar</button>}
           <BadgePrioridad prioridad={s.prioridad} /><BadgeEstado estado={s.estado} />
         </div>
       </div>
@@ -227,7 +233,7 @@ export default function Detalle({ id, usuario, ir }) {
                       {tecnicos.map((t) => <option key={t.id} value={t.id}>{t.nombre} · {t.carga} activa{t.carga === 1 ? '' : 's'}</option>)}
                     </select>
                   </label>
-                  <button className="btn" disabled={ocupado || !tecnicoId || Number(tecnicoId) === s.responsable_id} onClick={asignar}>{s.responsable ? 'Reasignar' : 'Asignar'}</button>
+                  <button className="btn" disabled={ocupado || !tecnicoId || Number(tecnicoId) === s.responsable_id} onClick={asignar}><Icono nombre={s.responsable ? 'RefreshCw' : 'UserPlus'} tamano={18} /> {s.responsable ? 'Reasignar' : 'Asignar'}</button>
                   {s.estado === 'Pendiente' && (
                     <button className="btn sec" disabled={ocupado} onClick={() => ejecutar(() => api.patch(`/solicitudes/${id}/asignar-auto`), (r) => r.mensaje)}>Asignar automáticamente</button>
                   )}
@@ -237,7 +243,7 @@ export default function Detalle({ id, usuario, ir }) {
                 {d.acciones.map((nuevo) => (
                   <button key={nuevo} className={`btn ${(nuevo === 'En proceso' && ['Resuelta', 'Cerrada'].includes(s.estado)) || nuevo === 'Cancelada' ? 'sec' : ''}`} disabled={ocupado}
                     onClick={() => cambiarEstado(nuevo)}>
-                    <Icono nombre={nuevo === 'Cancelada' ? 'cerrar' : 'check'} tamano={16} /> {etiquetaAccion(s.estado, nuevo)}
+                    <Icono nombre={iconoAccion(s.estado, nuevo)} tamano={18} /> {etiquetaAccion(s.estado, nuevo)}
                   </button>
                 ))}
               </div>
@@ -245,12 +251,12 @@ export default function Detalle({ id, usuario, ir }) {
           )}
 
           <div className="tarjeta">
-            <h2>Comentarios <span className="no-imprimir">({d.comentarios.length})</span><span className="solo-impresion-linea">públicos ({publicos.length})</span></h2>
+            <h2><Icono nombre="MessageSquare" tamano={18} className="ico-titulo" />Comentarios <span className="no-imprimir">({d.comentarios.length})</span><span className="solo-impresion-linea">públicos ({publicos.length})</span></h2>
             {d.comentarios.map((c) => (
               <div className={`comentario ${c.interno ? 'interno' : ''}`} key={c.id}>
                 <Avatar nombre={c.usuario} tamano={32} />
                 <div className="comentario-cuerpo">
-                  <header><strong>{c.usuario}</strong><BadgeRol rol={c.rol} />{c.interno && <span className="badge interna">Nota interna</span>} {fechaHora(c.creado_en)}</header>
+                  <header><strong>{c.usuario}</strong><BadgeRol rol={c.rol} />{c.interno && <span className="badge interna con-ico"><Icono nombre="EyeOff" tamano={12} />Nota interna</span>} {fechaHora(c.creado_en)}</header>
                   <p><TextoConMenciones texto={c.texto} nombres={nombres} /></p>
                 </div>
               </div>
@@ -264,28 +270,28 @@ export default function Detalle({ id, usuario, ir }) {
                     placeholder={interno ? 'Escribe una nota interna (no la verá el solicitante)… Usa @ para mencionar' : 'Escribe un comentario… Usa @ para mencionar'}
                     aria-label={interno ? 'Nota interna' : 'Comentario'} maxLength={1000} />
                   <div className="comentario-pie">
-                    {d.puede_nota_interna ? <label className="check-linea"><input type="checkbox" checked={interno} onChange={(e) => setInterno(e.target.checked)} /> Nota interna</label> : <span />}
+                    {d.puede_nota_interna ? <label className="check-linea"><input type="checkbox" checked={interno} onChange={(e) => setInterno(e.target.checked)} /> <Icono nombre="EyeOff" tamano={16} /> Nota interna</label> : <span />}
                     <Contador valor={texto} max={1000} />
                   </div>
                 </div>
-                <button className="btn" disabled={ocupado || !texto.trim()}><Icono nombre="enviar" tamano={16} /> Enviar</button>
+                <button className="btn" disabled={ocupado || !texto.trim()}><Icono nombre="Send" tamano={18} /> Enviar</button>
               </form>
-            ) : <p className="sub no-imprimir" style={{ marginTop: 12 }}>La solicitud está {s.estado.toLowerCase()}: ya no admite comentarios.</p>}
+            ) : <p className="sub no-imprimir con-ico" style={{ marginTop: 12 }}><Icono nombre="Info" tamano={16} />La solicitud está {s.estado.toLowerCase()}: ya no admite comentarios.</p>}
           </div>
 
           {(s.calificacion != null || d.puede_calificar) && (
             <div className={`tarjeta ${s.calificacion == null ? 'no-imprimir' : ''}`}>
-              <h2>Calificación del servicio</h2>
+              <h2><Icono nombre="Star" tamano={18} className="ico-titulo" />Calificación del servicio</h2>
               {s.calificacion != null ? (
                 <>
-                  <div className="estrellas" title={`${s.calificacion} de 5`}>{[1, 2, 3, 4, 5].map((n) => <span key={n} className={n <= s.calificacion ? 'on' : ''}>★</span>)}<span className="solo-impresion-linea calificacion-texto">{s.calificacion} de 5</span></div>
+                  <div className="estrellas" title={`${s.calificacion} de 5`}>{[1, 2, 3, 4, 5].map((n) => <span key={n} className={n <= s.calificacion ? 'on' : ''}><Icono nombre="Star" tamano={20} fill={n <= s.calificacion ? 'currentColor' : 'none'} /></span>)}<span className="solo-impresion-linea calificacion-texto">{s.calificacion} de 5</span></div>
                   {s.calificacion_comentario && <p style={{ marginTop: 8, whiteSpace: 'pre-wrap' }}>{s.calificacion_comentario}</p>}
                 </>
               ) : (
                 <form onSubmit={calificar} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <p className="sub">¿Cómo fue la atención recibida? Solo puedes calificar una vez.</p>
                   <div className="estrellas">
-                    {[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={n <= estrellas ? 'on' : ''} onClick={() => setEstrellas(n)} aria-label={`${n} estrellas`}>★</button>)}
+                    {[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={n <= estrellas ? 'on' : ''} onClick={() => setEstrellas(n)} aria-label={`${n} estrellas`}><Icono nombre="Star" tamano={26} fill={n <= estrellas ? 'currentColor' : 'none'} /></button>)}
                   </div>
                   <textarea placeholder="Comentario opcional" aria-label="Comentario de la calificación" value={opinion} onChange={(e) => setOpinion(e.target.value)} maxLength={300} />
                   <div className="comentario-pie"><button className="btn" disabled={ocupado || !estrellas}>Enviar calificación</button><Contador valor={opinion} max={300} /></div>
@@ -307,30 +313,30 @@ export default function Detalle({ id, usuario, ir }) {
             </dl>
             {d.puede_etiquetar && (
               <form onSubmit={guardarEtiquetas} style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <label>Editar etiquetas<input value={etiquetas} onChange={(e) => setEtiquetas(e.target.value)} maxLength={200} placeholder="red, impresora, wifi" /></label>
+                <label><span className="con-ico"><Icono nombre="Tag" tamano={16} />Editar etiquetas</span><input value={etiquetas} onChange={(e) => setEtiquetas(e.target.value)} maxLength={200} placeholder="red, impresora, wifi" /></label>
                 <small className="sub" style={{ marginTop: 0 }}>Máximo 5, separadas por coma, de 2 a 20 caracteres.</small>
-                <div><button className="btn sec chico" disabled={ocupado}><Icono nombre="etiqueta" tamano={15} /> Guardar etiquetas</button></div>
+                <div><button className="btn sec chico" disabled={ocupado}><Icono nombre="Tag" tamano={18} /> Guardar etiquetas</button></div>
               </form>
             )}
-            {s.vencida && <p className="vencida" style={{ marginTop: 12 }}><Icono nombre="alerta" tamano={16} /> Superó el tiempo objetivo</p>}
-            {s.cumplio_objetivo === true && <p style={{ marginTop: 12, color: 'var(--verde)', fontWeight: 700 }}>✓ Resuelta dentro del objetivo</p>}
-            {s.cumplio_objetivo === false && <p className="vencida" style={{ marginTop: 12 }}>Resuelta fuera del objetivo</p>}
+            {s.vencida && <p className="vencida" style={{ marginTop: 12 }}><Icono nombre="AlertTriangle" tamano={16} /> Superó el tiempo objetivo</p>}
+            {s.cumplio_objetivo === true && <p className="con-ico" style={{ marginTop: 12, color: 'var(--verde)', fontWeight: 700 }}><Icono nombre="CheckCircle2" tamano={16} />Resuelta dentro del objetivo</p>}
+            {s.cumplio_objetivo === false && <p className="vencida" style={{ marginTop: 12 }}><Icono nombre="AlertTriangle" tamano={16} /> Resuelta fuera del objetivo</p>}
           </div>
 
           <div className="tarjeta tarjeta-adjuntos">
-            <h2>Adjuntos ({d.adjuntos.length})</h2>
+            <h2><Icono nombre="Paperclip" tamano={18} className="ico-titulo" />Adjuntos ({d.adjuntos.length})</h2>
             <div className="adjuntos-lista">
               {d.adjuntos.map((a) => (
                 <div className={`adjunto ${esImagen(a.nombre_archivo) ? 'no-imprimir' : ''}`} key={a.id}>
                   {esImagen(a.nombre_archivo)
                     ? <Miniatura ruta={`/solicitudes/${id}/adjuntos/${a.id}`} nombre={a.nombre_archivo} onAbrir={(url, nombre) => setVisor({ url, nombre })} />
-                    : <span className="miniatura plana"><Icono nombre="archivo" tamano={24} /></span>}
+                    : <span className="miniatura plana"><Icono nombre="FileText" tamano={24} /></span>}
                   <div className="adjunto-info">
                     <strong title={a.nombre_archivo}>{a.nombre_archivo}</strong>
                     <small>{tamanoLegible(a.tamano)}<span className="no-imprimir"> · {a.usuario}</span></small>
                   </div>
                   <button type="button" className="icono-btn" title="Descargar" aria-label={`Descargar ${a.nombre_archivo}`} onClick={() => api.descargar(`/solicitudes/${id}/adjuntos/${a.id}`, a.nombre_archivo).catch((e) => avisos.error(e.message))}>
-                    <Icono nombre="descargar" tamano={18} />
+                    <Icono nombre="Download" tamano={18} />
                   </button>
                 </div>
               ))}
@@ -348,18 +354,18 @@ export default function Detalle({ id, usuario, ir }) {
                 {nuevoArchivo ? (
                   <div style={{ marginTop: 12 }}>
                     <VistaArchivo archivo={nuevoArchivo} onQuitar={() => setNuevoArchivo(null)}>
-                      <button type="button" className="btn chico" disabled={ocupado} onClick={subir}><Icono nombre="subir" tamano={15} /> Subir archivo</button>
+                      <button type="button" className="btn chico" disabled={ocupado} onClick={subir}><Icono nombre="Upload" tamano={18} /> Subir archivo</button>
                     </VistaArchivo>
                   </div>
                 ) : (
-                  <button className="btn sec chico" style={{ marginTop: 12 }} disabled={ocupado} onClick={() => inputArchivo.current.click()}><Icono nombre="clip" tamano={15} /> Adjuntar archivo</button>
+                  <button className="btn sec chico" style={{ marginTop: 12 }} disabled={ocupado} onClick={() => inputArchivo.current.click()}><Icono nombre="Paperclip" tamano={18} /> Adjuntar archivo</button>
                 )}
               </>
             )}
           </div>
 
           <div className="tarjeta">
-            <h2>Historial</h2>
+            <h2><Icono nombre="History" tamano={18} className="ico-titulo" />Historial</h2>
             <ul className="linea">
               {d.historial.map((h) => (
                 <li key={h.id}>

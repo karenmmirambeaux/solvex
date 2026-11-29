@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import Icono from './Icono';
+import Mensaje from './Mensaje';
 import { BadgePrioridad } from './Badges';
 import { EsqFormulario } from './Esqueleto';
 import { useAvisos } from './Avisos';
@@ -49,11 +50,11 @@ export default function Tiempos() {
   return (
     <>
       <div className="cabecera"><div><h1>Tiempos objetivo</h1><p className="sub">Horas máximas de resolución por prioridad. Definen cuándo una solicitud está vencida y el cumplimiento.</p></div></div>
-      {error && <div className="error">{error}</div>}
+      {error && <Mensaje tipo="error">{error}</Mensaje>}
       {!valores && !error && <div style={{ maxWidth: 560 }}><EsqFormulario /></div>}
       {valores && (
         <form className="tarjeta tiempos" onSubmit={guardar} noValidate>
-          <div className="nota-aviso" role="note"><Icono nombre="alerta" tamano={18} /> El cambio aplica a todas las solicitudes, también a las ya resueltas, porque el cumplimiento se calcula con el valor vigente.</div>
+          <div className="nota-aviso" role="note"><Icono nombre="AlertTriangle" tamano={18} /> El cambio aplica a todas las solicitudes, también a las ya resueltas, porque el cumplimiento se calcula con el valor vigente.</div>
           {ORDEN.map((p) => (
             <label key={p} className="tiempo-fila">
               <BadgePrioridad prioridad={p} />
@@ -64,7 +65,7 @@ export default function Tiempos() {
               </span>
             </label>
           ))}
-          {problema && <div className="error">{problema}</div>}
+          {problema && <Mensaje tipo="error">{problema}</Mensaje>}
           <div className="acciones">
             <button className="btn" disabled={ocupado || !!problema || !cambiado}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
             {cambiado && <button type="button" className="btn sec" onClick={() => setValores(guardados)}>Deshacer cambios</button>}
